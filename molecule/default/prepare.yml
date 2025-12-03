@@ -1,0 +1,30 @@
+---
+- name: Prepare
+  hosts: all
+  become: true
+  tasks:
+
+    - name: Create remote tmp directory for Ansible
+      file:
+        path: /tmp/ansible
+        state: directory
+        mode: '0777'
+
+    - name: Set Python interpreter for RedHat/Oracle
+      set_fact:
+        ansible_python_interpreter: /usr/libexec/platform-python
+      when: ansible_facts['os_family'] == "RedHat"
+
+    # Python3 на Ubuntu/Debian
+    - name: Ensure Python3 on Ubuntu/Debian
+      when: ansible_facts['os_family'] == "Debian"
+      apt:
+        name: python3
+        state: present
+        update_cache: yes
+
+    - name: Ensure dnf exists on OracleLinux
+      when: ansible_facts['os_family'] == "RedHat"
+      command: rpm -q dnf
+      register: dnf_check
+      failed_when: dnf_check.rc not in [0,1]

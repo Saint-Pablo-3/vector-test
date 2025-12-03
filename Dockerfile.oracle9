@@ -1,0 +1,15 @@
+# Используем slim образ Oracle Linux 9
+FROM oraclelinux:9-slim
+
+# Устанавливаем Python3, pip и dnf
+RUN microdnf install -y python3 python3-pip dnf && \
+    microdnf clean all
+
+# Устанавливаем Ansible
+RUN pip3 install --no-cache-dir ansible
+
+# Создаём директорию для Ansible tmp и даём права
+RUN mkdir -p /tmp/ansible && chmod 777 /tmp/ansible
+
+# Запускаем контейнер в фоновом режиме
+CMD ["tail", "-f", "/dev/null"]

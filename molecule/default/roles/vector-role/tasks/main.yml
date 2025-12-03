@@ -1,0 +1,93 @@
+---
+# roles/vector-role/tasks/main.yml
+- name: Ensure dependencies on RedHat (curl, tar)
+  package:
+    name:
+      - curl
+      - tar
+    state: present
+  when: ansible_os_family == "RedHat"
+  vars:
+    ansible_python_interpreter: /usr/libexec/platform-python
+
+- name: Ensure dependencies on Debian/Ubuntu (curl, tar)
+  apt:
+    name:
+      - curl
+      - tar
+    state: present
+    update_cache: true
+  when: ansible_facts["os_family"] == "Debian"
+
+- name: Create /etc/vector directory
+  file:
+    path: "{{ vector_config_path | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: 0755
+
+# ===============================
+#  DOWNLOAD LINKS
+# ===============================
+- name: Set Vector download URL for Debian/Ubuntu
+  when: ansible_os_family == "Debian"
+  set_fact:
+    vector_download_url: "{{ vector_download_url_deb }}"
+
+- name: Set Vector download URL for RedHat/Oracle
+  when: ansible_os_family == "RedHat"
+  set_fact:
+    vector_download_url: "{{ vector_download_url_rpm }}"
+
+# ===============================
+#  DOWNLOAD PACKAGE
+# ===============================
+
+- name: Download Vector on Debian/Ubuntu
+  get_url:
+    url: "{{ vector_download_url }}"
+    dest: "/tmp/vector-{{ vector_version }}.deb"
+  when: ansible_facts["os_family"] == "Debian"
+
+- name: Download Vector on RedHat/Oracle
+  get_url:
+    url: "{{ vector_download_url }}"
+    dest: "/tmp/vector-{{ vector_version }}.rpm"
+  when: ansible_facts["os_family"] == "RedHat"
+
+# ===============================
+#  INSTALL
+# ===============================
+
+- name: Install Vector on Debian/Ubuntu
+  apt:
+    deb: "/tmp/vector-{{ vector_version }}.deb"
+  when: ansible_facts["os_family"] == "Debian"
+
+- name: Install Vector on RedHat/Oracle
+  yum:
+    name: "/tmp/vector-{{ vector_version }}.rpm"
+    state: present
+  when: ansible_facts["os_family"] == "RedHat"
+
+# ===============================
+#  CONFIGURE
+# ===============================
+
+- name: Deploy vector config
+  template:
+    src: "vector.toml.j2"
+    dest: "{{ vector_config_path }}"
+    owner: root
+    group: root
+    mode: 0644
+  notify: restart vector
+
+- name: Ensure vector service enabled and started
+  service:
+    name: vector
+    enabled: true
+    state: started
+#  ignore_errors: yes
+  when: ansible_facts['virtualization_type'] != 'docker'

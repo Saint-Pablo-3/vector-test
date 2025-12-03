@@ -1,0 +1,32 @@
+---
+dependency:
+  name: galaxy
+
+driver:
+  name: docker
+
+platforms:
+  - name: ubuntu
+    image: ubuntu:22.04
+    platform: linux/arm64
+
+  - name: debian
+    image: debian:12
+    privileged: true
+    override_command: false
+    platform: linux/arm64
+    command: tail -f /dev/null
+    environment:
+      ANSIBLE_PYTHON_INTERPRETER: /usr/bin/python3
+
+provisioner:
+  name: ansible
+  config_options:
+    defaults:
+      remote_tmp: /tmp
+      remote_user: root
+  playbooks:
+    prepare: prepare.yml
+
+verifier:
+  name: ansible

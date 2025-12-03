@@ -1,0 +1,48 @@
+---
+- name: Verify Vector Role
+  hosts: all
+  gather_facts: false
+  tasks:
+
+    - name: Проверка, что бинарник vector существует
+      stat:
+        path: /usr/bin/vector
+      register: vector_binary
+
+    - name: Assert vector установлен
+      assert:
+        that:
+          - vector_binary.stat.exists
+        fail_msg: "Vector бинарник не найден!"
+        success_msg: "Vector бинарник найден"
+
+    - name: Проверка конфигурации vector
+      command: vector validate
+      register: vector_config
+      failed_when: vector_config.rc != 0
+
+    - name: Assert конфигурация валидна
+      assert:
+        that:
+          - vector_config.rc == 0
+        fail_msg: "Vector конфигурация некорректна!"
+        success_msg: "Vector конфигурация валидна"
+
+    - name: Проверка, что Vector запускается
+      command: vector --version
+      register: vector_run
+      failed_when: vector_run.rc != 0
+
+    - name: Assert vector запускается успешно
+      assert:
+        that:
+          - vector_run.rc == 0
+        fail_msg: "Vector не запускается!"
+        success_msg: "Vector запускается успешно"
+
+    - name: Вывод состояния
+      debug:
+        msg:
+          - "Vector binary exists: {{ vector_binary.stat.exists }}"
+          - "Config validation output: {{ vector_config.stdout }}"
+          - "Vector version output: {{ vector_run.stdout }}"
